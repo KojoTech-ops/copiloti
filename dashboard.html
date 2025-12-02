@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>LilTrack — Premium Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu; }
+    .glass { background: rgba(255,255,255,0.15); backdrop-filter: blur(14px); }
+    .badge { padding: 0.25rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+    .badge-success { background: rgba(34,197,94,0.2); color: #22c55e; }
+    .badge-failed { background: rgba(239,68,68,0.2); color: #ef4444; }
+    .badge-pending { background: rgba(234,179,8,0.2); color: #eab308; }
+    .table-head th { font-weight: 600; }
+    .gradient-bg { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%); }
+    .nav-link { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 0.6rem; }
+    .nav-link:hover { background: rgba(255,255,255,0.12); }
+  </style>
+</head>
+<body class="gradient-bg min-h-screen text-white">
+  <!-- Layout -->
+  <div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside class="w-72 glass p-6">
+      <div class="flex items-center justify-between mb-8">
+        <h2 class="text-2xl font-extrabold tracking-tight">LilTrack</h2>
+        <button id="darkToggle" class="badge bg-white/20 text-white hover:bg-white/30">Dark</button>
+      </div>
+      <nav class="space-y-2">
+        <a href="#overview" class="nav-link"><span>📊</span><span>Overview</span></a>
+        <a href="#payments" class="nav-link"><span>💳</span><span>Payments</span></a>
+        <a href="#analytics" class="nav-link"><span>📈</span><span>Analytics</span></a>
+        <a href="#profile" class="nav-link"><span>👤</span><span>Profile</span></a>
+      </nav>
+      <div class="mt-8 text-sm text-white/70">
+        <p><strong>Backend:</strong> web-backend-dp.onrender.com</p>
+        <p class="mt-1">Free instance may sleep; first request can be delayed.</p>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 p-8">
+      <!-- Header -->
+      <section id="overview" class="mb-8">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-4xl font-extrabold">Dashboard</h1>
+            <p class="text-white/80">Premium overview of your bundles, payments, and revenue.</p>
+          </div>
+          <button id="refreshBtn" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg">Refresh data</button>
+        </div>
+      </section>
+
+      <!-- Stat cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="glass rounded-2xl p-6 shadow-lg hover:scale-[1.01] transition">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-semibold">Total payments</h3>
+            <span>💰</span>
+          </div>
+          <p id="cardTotalPayments" class="text-4xl font-extrabold mt-2">0</p>
+          <p class="text-white/70 text-sm mt-1">All-time successful transactions</p>
+        </div>
+        <div class="glass rounded-2xl p-6 shadow-lg hover:scale-[1.01] transition">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-semibold">Bundles sold</h3>
+            <span>📦</span>
+          </div>
+          <p id="cardBundlesSold" class="text-4xl font-extrabold mt-2">0</p>
+          <p class="text-white/70 text-sm mt-1">Sum of quantities purchased</p>
+        </div>
+        <div class="glass rounded-2xl p-6 shadow-lg hover:scale-[1.01] transition">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-semibold">Revenue (GHS)</h3>
+            <span>🔢</span>
+          </div>
+          <p id="cardRevenue" class="text-4xl font-extrabold mt-2">0.00</p>
+          <p class="text-white/70 text-sm mt-1">Estimated based on bundle prices</p>
+        </div>
+      </div>
+
+      <!-- Recent payments table -->
+      <section id="payments" class="glass rounded-2xl p-6 shadow-lg mb-8">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-bold">Recent payments</h2>
+          <div class="flex items-center gap-2">
+            <input id="searchRef" type="text" placeholder="Search ref…" class="px-3 py-2 rounded bg-white/20 text-white placeholder-white/70 focus:outline-none">
+            <select id="filterProvider" class="px-3 py-2 rounded bg-white/20 text-white">
+              <option value="">All providers</option>
+              <option>MTN</option>
+              <option>Vodafone</option>
+              <option>AirtelTigo</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-white/10">
+          <table class="min-w-full text-left">
+            <thead class="table-head bg-white/10">
+              <tr>
+                <th class="px-3 py-2">Reference</th>
+                <th class="px-3 py-2">Bundle</th>
+                <th class="px-3 py-2">Qty</th>
+                <th class="px-3 py-2">Provider</th>
+                <th class="px-3 py-2">Date</th>
+                <th class="px-3 py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsTable" class="divide-y divide-white/10"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Analytics chart -->
+      <section id="analytics" class="glass rounded-2xl p-6 shadow-lg mb-8">
+        <h2 class="text-xl font-bold mb-4">Revenue over time</h2>
+        <canvas id="revenueChart" height="100"></canvas>
+      </section>
+
+      <!-- Profile settings -->
+      <section id="profile" class="glass rounded-2xl p-6 shadow-lg">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-bold">Profile settings</h2>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-white/30"></div>
+            <button id="clearProfile" class="bg-white/20 hover:bg-white/30 px-3 py-2 rounded">Reset</button>
+          </div>
+        </div>
+        <form class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-semibold mb-1">Name</label>
+            <input id="profileName" type="text" class="w-full px-3 py-2 rounded bg-white/20 text-white placeholder-white/70 focus:outline-none" placeholder="Enter your name">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">Email</label>
+            <input id="profileEmail" type="email" class="w-full px-3 py-2 rounded bg-white/20 text-white placeholder-white/70 focus:outline-none" placeholder="Enter your email">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1">Phone</label>
+            <input id="profilePhone" type="text" class="w-full px-3 py-2 rounded bg-white/20 text-white placeholder-white/70 focus:outline-none" placeholder="Enter your phone">
+          </div>
+        </form>
+        <div class="mt-4">
+          <button id="saveProfile" class="bg-yellow-400 text-black px-4 py-2 rounded-lg hover:bg-yellow-500 font-semibold">Save changes</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Script: data + UI logic -->
+  <script>
+    // Bundle prices must match your app.js calculation
+    const BUNDLE_PRICES = { b1: 1.50, b2: 3.50, b3: 7.00, b4: 12.00, b5: 18.00 };
+    const BUNDLE_LABELS = { b1: "150MB (1 day)", b2: "500MB (3 days)", b3: "1.5GB (7 days)", b4: "3GB (14 days)", b5: "5GB (30 days)" };
+
+    // One source of truth: localStorage recentPayments (as in your app.js)
+    function getLocalPayments() {
+      const list = JSON.parse(localStorage.getItem("recentPayments")) || [];
+      // Normalize: ensure fields exist
+      return list.map(p => ({
+        reference: p.reference || "-",
+        bundle: p.bundle || p.bundleId || "b1",
+        qty: Number(p.qty || 1),
+        provider: p.provider || "Unknown",
+        date: p.date || new Date().toLocaleString(),
+        status: p.status || "success"
+      }));
+    }
+
+    // Optional: switch to backend (if you expose an endpoint like /api/payments)
+    async function getBackendPayments() {
+      const url = "https://web-backend-dp.onrender.com/api/payments"; // adjust if different
+      try {
+        const res = await fetch(url, { headers: { "Content-Type": "application/json" } });
+        if (!res.ok) throw new Error("Failed to fetch");
+        const data = await res.json();
+        // Expect data = [{ reference, bundle, qty, provider, date, status }]
+        return Array.isArray(data) ? data : [];
+      } catch (e) {
+        console.warn("Backend fetch failed, falling back to localStorage.", e);
+        return getLocalPayments();
+      }
+    }
+
+    // Compute KPIs
+    function computeStats(payments) {
+      const totalPayments = payments.filter(p => p.status === "success").length;
+      const totalBundles = payments.reduce((sum, p) => sum + (p.qty || 0), 0);
+      const totalRevenue = payments.reduce((sum, p) => {
+        const price = BUNDLE_PRICES[p.bundle] || 0;
+        return sum + price * (p.qty || 0);
+      }, 0);
+      return { totalPayments, totalBundles, totalRevenue: Number(totalRevenue.toFixed(2)) };
+    }
+
+    // Render KPIs
+    function renderCards(stats) {
+      document.getElementById("cardTotalPayments").textContent = stats.totalPayments;
+      document.getElementById("cardBundlesSold").textContent = stats.totalBundles;
+      document.getElementById("cardRevenue").textContent = stats.totalRevenue.toFixed(2);
+    }
+
+    // Render table with filters
+    function renderTable(payments) {
+      const tbody = document.getElementById("paymentsTable");
+      tbody.innerHTML = "";
+      const q = document.getElementById("searchRef").value.trim().toLowerCase();
+      const f = document.getElementById("filterProvider").value;
+
+      payments
+        .filter(p => (q ? (p.reference || "").toLowerCase().includes(q) : true))
+        .filter(p => (f ? p.provider === f : true))
+        .slice(-20) // last 20
+        .reverse()
+        .forEach(p => {
+          const tr = document.createElement("tr");
+          const statusClass =
+            p.status === "success" ? "badge badge-success" :
+            p.status === "failed" ? "badge badge-failed" :
+            "badge badge-pending";
+
+          tr.innerHTML = `
+            <td class="px-3 py-2">${p.reference}</td>
+            <td class="px-3 py-2">${BUNDLE_LABELS[p.bundle] || p.bundle}</td>
+            <td class="px-3 py-2">${p.qty}</td>
+            <td class="px-3 py-2">${p.provider}</td>
+            <td class="px-3 py-2">${p.date}</td>
+            <td class="px-3 py-2"><span class="${statusClass}">${p.status}</span></td>
+          `;
+          tbody.appendChild(tr);
+        });
+    }
+
+    // Build revenue series (last 7 days)
+    function buildRevenueSeries(payments) {
+      const days = 7;
+      const labels = [];
+      const values = [];
+      const now = new Date();
+
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const label = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        labels.push(label);
+
+        const sum = payments.reduce((acc, p) => {
+          const price = BUNDLE_PRICES[p.bundle] || 0;
+          const amt = price * (p.qty || 0);
+          // Compare by date string (best if backend returns ISO date)
+          const pd = new Date(p.date);
+          return pd.toDateString() === d.toDateString() && p.status === "success" ? acc + amt : acc;
+        }, 0);
+
+        values.push(Number(sum.toFixed(2)));
+      }
+      return { labels, values };
+    }
+
+    // Chart instance
+    let revenueChart;
+    function renderChart(series) {
+      const ctx = document.getElementById("revenueChart").getContext("2d");
+      if (revenueChart) revenueChart.destroy();
+      revenueChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: series.labels,
+          datasets: [{
+            label: "Revenue (GHS)",
+            data: series.values,
+            borderColor: "rgba(255,255,255,0.9)",
+            backgroundColor: "rgba(255,255,255,0.25)",
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          plugins: { legend: { labels: { color: "#fff" } } },
+          scales: {
+            x: { ticks: { color: "#fff" }, grid: { color: "rgba(255,255,255,0.15)" } },
+            y: { ticks: { color: "#fff" }, grid: { color: "rgba(255,255,255,0.15)" } }
+          }
+        }
+      });
+    }
+
+    // Load + render all
+    async function loadDashboard() {
+      const payments = await getBackendPayments(); // falls back to local
+      const stats = computeStats(payments);
+      renderCards(stats);
+      renderTable(payments);
+      const series = buildRevenueSeries(payments);
+      renderChart(series);
+    }
+
+    // Profile save/load
+    function loadProfile() {
+      const p = JSON.parse(localStorage.getItem("profile"));
+      if (!p) return;
+      document.getElementById("profileName").value = p.name || "";
+      document.getElementById("profileEmail").value = p.email || "";
+      document.getElementById("profilePhone").value = p.phone || "";
+    }
+    function saveProfile() {
+      const profile = {
+        name: document.getElementById("profileName").value.trim(),
+        email: document.getElementById("profileEmail").value.trim(),
+        phone: document.getElementById("profilePhone").value.trim()
+      };
+      localStorage.setItem("profile", JSON.stringify(profile));
+      alert("Profile saved successfully!");
+    }
+    function clearProfile() {
+      localStorage.removeItem("profile");
+      document.getElementById("profileName").value = "";
+      document.getElementById("profileEmail").value = "";
+      document.getElementById("profilePhone").value = "";
+      alert("Profile cleared.");
+    }
+
+    // Events
+    document.getElementById("saveProfile").addEventListener("click", saveProfile);
+    document.getElementById("clearProfile").addEventListener("click", clearProfile);
+    document.getElementById("refreshBtn").addEventListener("click", loadDashboard);
+    document.getElementById("searchRef").addEventListener("input", loadDashboard);
+    document.getElementById("filterProvider").addEventListener("change", loadDashboard);
+
+    // Dark toggle: swap to a darker glass scheme
+    document.getElementById("darkToggle").addEventListener("click", () => {
+      document.body.classList.toggle("darkmode");
+    });
+
+    // Initial load
+    loadProfile();
+    loadDashboard();
+  </script>
+</body>
+</html>
